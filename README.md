@@ -52,10 +52,27 @@ without touching business logic.
 
 - [x] Document ingestion and configurable overlapping-window chunking
 - [x] In-memory repositories for documents and chunks
-- [ ] Hybrid (sparse + dense) retrieval and ranking fusion
+- [x] Hybrid (sparse + dense) retrieval and ranking fusion
 - [ ] Cross-document entity resolution
 - [ ] Citation-grounded answer generation
 - [ ] FastAPI service layer
+
+### Retrieval
+
+Two independent retrieval strategies implement a shared `RetrievalService`
+interface and are combined by `HybridRetrievalService`:
+
+- **`SparseRetrievalService`** — TF-IDF + cosine similarity. Strong on exact
+  lexical matches (ids, codes, rare terms).
+- **`DenseRetrievalService`** — TF-IDF reduced with truncated SVD (LSA) into a
+  low-dimensional embedding, then cosine similarity. Stands in for a hosted
+  embedding model so the project indexes and searches fully offline, while
+  keeping the same `index`/`search` interface a real embedding-based
+  retriever would implement.
+- **`HybridRetrievalService`** — fuses both rankings with Reciprocal Rank
+  Fusion (RRF), which combines lists by rank position rather than raw score,
+  so it stays meaningful even when the two strategies' scores live on
+  unrelated scales.
 
 ## Running
 

@@ -8,6 +8,9 @@ class Settings(BaseSettings):
 
     chunk_size_words: int = 220
     chunk_overlap_words: int = 40
+    dense_embedding_dim: int = 100
+    rrf_k: int = 60
+    default_top_k: int = 5
 
 
 settings = Settings()
