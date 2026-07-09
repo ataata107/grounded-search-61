@@ -55,7 +55,7 @@ without touching business logic.
 - [x] Hybrid (sparse + dense) retrieval and ranking fusion
 - [x] Cross-document entity resolution
 - [x] Citation-grounded answer generation
-- [ ] FastAPI service layer
+- [x] FastAPI service layer
 
 ### Retrieval
 
@@ -114,9 +114,31 @@ checked, not just requested, to be grounded:
   that check. If no chunks were retrieved at all, the service returns a
   fixed "not enough evidence" answer without calling the model.
 
+### API layer
+
+`groundedsearch/app.py` exposes the pipeline as a small FastAPI service. Route
+handlers (`controllers/search_controller.py`) stay thin: they translate
+HTTP request/response schemas and delegate everything to a `Container`
+(`controllers/dependencies.py`), which is the single place that wires
+repositories, retrieval, entity resolution, and generation services together
+— the same composition root is reused directly in tests (with a fake
+`LLMClient`) so the full request path can be exercised without a network
+call.
+
+- `POST /documents` — ingest a document (chunks it and re-indexes retrieval
+  over every stored chunk).
+- `POST /search` — hybrid sparse+dense search over ingested chunks.
+- `POST /ask` — grounded, citation-checked answer generation over the
+  top retrieved chunks for a query.
+- `GET /entities` — cross-document canonical entities resolved from every
+  ingested chunk.
+
 ## Running
 
 ```bash
 pip install -r requirements.txt
 pytest
+
+# run the API
+uvicorn groundedsearch.app:app --reload
 ```
