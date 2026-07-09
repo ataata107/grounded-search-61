@@ -1,0 +1,65 @@
+# Grounded Search
+
+A small, from-scratch demonstration of the core pieces behind an enterprise
+search + retrieval-augmented generation (RAG) system: ingesting documents,
+chunking them for retrieval, ranking chunks with a hybrid sparse+dense
+strategy, resolving entity mentions across documents, and generating answers
+that are grounded in — and cite — the retrieved evidence rather than the
+model's own memory.
+
+The goal isn't to wrap an existing framework, but to implement the pieces
+(chunking, ranking fusion, entity resolution, citation-checked generation)
+directly, in a structure that mirrors how a production search/RAG service
+would actually be organized.
+
+## Why this design
+
+- **Hybrid retrieval over vector-only search.** Pure dense retrieval misses
+  exact-match signals (IDs, codes, rare terms) that sparse lexical scoring
+  catches well. Fusing both, rather than picking one, gives higher recall for
+  the entity- and terminology-heavy queries typical of enterprise search.
+- **Entity resolution as a first-class step.** The same real-world entity is
+  often referred to differently across documents (abbreviations, aliases,
+  casing). Resolving mentions to canonical entities before ranking improves
+  cross-document recall.
+- **Grounded generation, not free-form generation.** The generation layer is
+  only allowed to answer from retrieved chunks and must attach citations back
+  to them. If evidence for a claim isn't found, the system says so instead of
+  guessing — this is the main lever for reducing hallucination in a RAG
+  system.
+
+## Architecture
+
+The codebase is layered by responsibility rather than by feature:
+
+```
+groundedsearch/
+  models/         data structures (Document, Chunk, ...)
+  enums/          fixed option sets
+  repositories/   storage abstractions (in-memory today, swappable later)
+  services/       business logic (chunking, ingestion, retrieval, ...)
+  controllers/    HTTP entry points (FastAPI)
+  prompts/        generation prompt templates, kept out of application code
+  utils/          small stateless helpers
+  config/         environment-driven settings
+```
+
+Services depend on repository *interfaces*, not concrete storage, so the
+in-memory implementations used here can be swapped for a real database
+without touching business logic.
+
+## Current status
+
+- [x] Document ingestion and configurable overlapping-window chunking
+- [x] In-memory repositories for documents and chunks
+- [ ] Hybrid (sparse + dense) retrieval and ranking fusion
+- [ ] Cross-document entity resolution
+- [ ] Citation-grounded answer generation
+- [ ] FastAPI service layer
+
+## Running
+
+```bash
+pip install -r requirements.txt
+pytest
+```
