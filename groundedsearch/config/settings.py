@@ -12,6 +12,11 @@ class Settings(BaseSettings):
     rrf_k: int = 60
     default_top_k: int = 5
     entity_similarity_threshold: float = 0.82
+    llm_model: str = "claude-sonnet-5"
+    no_evidence_answer: str = (
+        "I don't have enough grounded evidence in the retrieved documents to "
+        "answer this."
+    )
 
 
 settings = Settings()

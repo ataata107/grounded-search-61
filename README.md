@@ -54,7 +54,7 @@ without touching business logic.
 - [x] In-memory repositories for documents and chunks
 - [x] Hybrid (sparse + dense) retrieval and ranking fusion
 - [x] Cross-document entity resolution
-- [ ] Citation-grounded answer generation
+- [x] Citation-grounded answer generation
 - [ ] FastAPI service layer
 
 ### Retrieval
@@ -92,6 +92,27 @@ them into canonical entities:
   Corporation"). Connected components of the graph become the resolved
   entities, using `networkx` the same way a production entity graph would
   before promoting the components to persistent nodes/edges.
+
+### Grounded generation
+
+`GroundedGenerationService` turns retrieved evidence into an answer that is
+checked, not just requested, to be grounded:
+
+- **`LLMClient`** — a minimal abstraction (`generate(prompt) -> str`) so the
+  service depends on an interface rather than a specific model provider.
+  `AnthropicLLMClient` is the real implementation; tests use a deterministic
+  fake so citation-verification logic is exercised without a network call.
+- **Prompt** (`prompts/grounded_answer_prompt.py`) — embeds each retrieved
+  chunk's id alongside its text and instructs the model to cite the chunk id
+  it drew each claim from, or reply with a fixed `NO_EVIDENCE` marker if the
+  evidence doesn't support an answer.
+- **Citation verification** — the service never trusts a citation just
+  because the model produced one: every `[chunk_id]` in the response is
+  checked against the ids actually retrieved, and any that don't match (a
+  hallucinated citation) are silently dropped rather than shown as evidence.
+  An answer is only marked `is_grounded` if at least one citation survives
+  that check. If no chunks were retrieved at all, the service returns a
+  fixed "not enough evidence" answer without calling the model.
 
 ## Running
 
