@@ -56,6 +56,7 @@ without touching business logic.
 - [x] Cross-document entity resolution
 - [x] Citation-grounded answer generation
 - [x] FastAPI service layer
+- [x] Retrieval quality evaluation harness
 
 ### Retrieval
 
@@ -132,6 +133,24 @@ call.
   top retrieved chunks for a query.
 - `GET /entities` — cross-document canonical entities resolved from every
   ingested chunk.
+
+### Evaluation
+
+Retrieval quality is treated as something to measure, not assume.
+`RetrievalEvaluationService` scores a ranked result list against a set of
+chunk ids known to be relevant to a query, computing the standard IR metrics:
+
+- **Precision@k** / **Recall@k** — how much of the top-k is relevant, and how
+  much of all relevant evidence the top-k captured.
+- **Reciprocal rank** — how high the first relevant chunk ranked.
+- **nDCG@k** — rewards relevant chunks appearing earlier, not just present.
+
+Relevance judgments are binary (a chunk either is or isn't relevant), since
+none of the retrieval strategies here produce graded relevance labels.
+`evaluate_batch` averages these metrics across many queries, giving a single
+quality snapshot for a whole evaluation set — the same kind of harness used to
+compare retrieval strategies (e.g. sparse vs. dense vs. hybrid) objectively
+rather than by spot-checking results.
 
 ## Running
 
