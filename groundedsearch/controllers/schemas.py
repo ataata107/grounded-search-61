@@ -44,6 +44,25 @@ class AskResponse(BaseModel):
     evidence: list[SearchResultItem]
 
 
+class ExplainRequest(BaseModel):
+    query: str
+    top_k: int = Field(default_factory=lambda: settings.default_top_k, gt=0)
+
+
+class ExplainedSearchResultItem(BaseModel):
+    chunk_id: str
+    document_id: str
+    text: str
+    score: float
+    matched_terms: list[str]
+    coverage_ratio: float
+    summary: str
+
+
+class ExplainResponse(BaseModel):
+    results: list[ExplainedSearchResultItem]
+
+
 class ResolvedEntityResponse(BaseModel):
     id: str
     canonical_name: str

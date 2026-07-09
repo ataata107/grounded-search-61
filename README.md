@@ -27,6 +27,10 @@ would actually be organized.
   to them. If evidence for a claim isn't found, the system says so instead of
   guessing — this is the main lever for reducing hallucination in a RAG
   system.
+- **Explainable results, not just scores.** A raw similarity score (TF-IDF
+  cosine, RRF-fused rank) tells a user nothing about *why* a result matched.
+  Surfacing which query terms actually appear in a result — separate from the
+  score used to rank it — makes the system auditable rather than a black box.
 
 ## Architecture
 
@@ -57,6 +61,7 @@ without touching business logic.
 - [x] Citation-grounded answer generation
 - [x] FastAPI service layer
 - [x] Retrieval quality evaluation harness
+- [x] Retrieval result explainability
 
 ### Retrieval
 
@@ -129,6 +134,8 @@ call.
 - `POST /documents` — ingest a document (chunks it and re-indexes retrieval
   over every stored chunk).
 - `POST /search` — hybrid sparse+dense search over ingested chunks.
+- `POST /search/explain` — same as `/search`, plus a term-match explanation
+  for each result (see Explainability below).
 - `POST /ask` — grounded, citation-checked answer generation over the
   top retrieved chunks for a query.
 - `GET /entities` — cross-document canonical entities resolved from every
@@ -151,6 +158,25 @@ none of the retrieval strategies here produce graded relevance labels.
 quality snapshot for a whole evaluation set — the same kind of harness used to
 compare retrieval strategies (e.g. sparse vs. dense vs. hybrid) objectively
 rather than by spot-checking results.
+
+### Explainability
+
+Ranking scores (TF-IDF cosine similarity, an RRF-fused score) are meaningful
+to the retrieval system but opaque to a user asking "why did I get this
+result?" `RetrievalExplanationService` answers that question independently of
+which retrieval strategies produced the ranking: it tokenizes the query and
+each candidate chunk's text (dropping a small stopword set), reports which
+query terms literally appear in the chunk, and computes what fraction of the
+query they cover. A chunk that was ranked highly through dense/semantic
+similarity alone — with no literal term overlap — is reported as such
+("ranked via semantic similarity only") rather than given a misleading list
+of matched terms. This is deliberately kept separate from the retrieval and
+fusion logic so it stays valid regardless of which strategies are fused
+upstream.
+
+- `POST /search/explain` — same query/top_k contract as `/search`, but each
+  result includes its matched terms, coverage ratio, and a human-readable
+  summary alongside its retrieval score.
 
 ## Running
 

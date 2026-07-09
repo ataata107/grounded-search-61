@@ -5,6 +5,9 @@ from groundedsearch.controllers.schemas import (
     AskRequest,
     AskResponse,
     EntitiesResponse,
+    ExplainedSearchResultItem,
+    ExplainRequest,
+    ExplainResponse,
     IngestDocumentRequest,
     IngestDocumentResponse,
     ResolvedEntityResponse,
@@ -38,6 +41,27 @@ def ingest_document(
 def search(request: SearchRequest, container: Container = Depends(get_container)) -> SearchResponse:
     results = container.search(request.query, request.top_k)
     return SearchResponse(results=[_to_result_item(r) for r in results])
+
+
+@router.post("/search/explain", response_model=ExplainResponse)
+def explain_search(
+    request: ExplainRequest, container: Container = Depends(get_container)
+) -> ExplainResponse:
+    paired = container.explain_search(request.query, request.top_k)
+    return ExplainResponse(
+        results=[
+            ExplainedSearchResultItem(
+                chunk_id=result.chunk.id,
+                document_id=result.chunk.document_id,
+                text=result.chunk.text,
+                score=result.score,
+                matched_terms=explanation.matched_terms,
+                coverage_ratio=explanation.coverage_ratio,
+                summary=explanation.summary,
+            )
+            for result, explanation in paired
+        ]
+    )
 
 
 @router.post("/ask", response_model=AskResponse)

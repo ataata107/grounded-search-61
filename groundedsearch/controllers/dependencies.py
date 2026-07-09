@@ -9,6 +9,7 @@ from groundedsearch.services.entity_resolution_service import (
     EntityResolutionService,
     GraphEntityResolutionService,
 )
+from groundedsearch.services.explanation_service import RetrievalExplanationService
 from groundedsearch.services.grounded_generation_service import GroundedGenerationService
 from groundedsearch.services.hybrid_retrieval_service import HybridRetrievalService
 from groundedsearch.services.ingestion_service import IngestionService
@@ -54,6 +55,8 @@ class Container:
         self.llm_client: LLMClient = llm_client or AnthropicLLMClient()
         self.grounded_generation_service = GroundedGenerationService(self.llm_client)
 
+        self.explanation_service = RetrievalExplanationService()
+
     def ingest_document(self, title: str, text: str, metadata: dict | None = None):
         document, chunks = self.ingestion_service.ingest(title, text, metadata)
         # Re-index over every stored chunk (not just the new ones) so search
@@ -68,6 +71,11 @@ class Container:
         evidence = self.search(query, top_k)
         answer = self.grounded_generation_service.generate_answer(query, evidence)
         return answer, evidence
+
+    def explain_search(self, query: str, top_k: int):
+        results = self.search(query, top_k)
+        explanations = self.explanation_service.explain(query, results)
+        return list(zip(results, explanations))
 
     def resolve_entities(self):
         chunks = self.chunk_repository.list_all()

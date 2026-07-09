@@ -86,6 +86,29 @@ def test_ask_returns_grounded_answer_with_verified_citation():
     assert len(body["evidence"]) >= 1
 
 
+def test_explain_search_reports_matched_terms():
+    client = make_client()
+    client.post("/documents", json={"title": "Doc", "text": "The refund window is 30 days."})
+
+    response = client.post("/search/explain", json={"query": "refund window", "top_k": 3})
+
+    assert response.status_code == 200
+    results = response.json()["results"]
+    assert len(results) >= 1
+    assert set(results[0]["matched_terms"]) == {"refund", "window"}
+    assert results[0]["coverage_ratio"] == 1.0
+    assert "refund" in results[0]["summary"]
+
+
+def test_explain_search_before_any_ingestion_returns_empty_results():
+    client = make_client()
+
+    response = client.post("/search/explain", json={"query": "anything"})
+
+    assert response.status_code == 200
+    assert response.json()["results"] == []
+
+
 def test_entities_endpoint_resolves_aliases_across_documents():
     client = make_client()
     client.post(
