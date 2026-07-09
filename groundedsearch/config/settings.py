@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     dense_embedding_dim: int = 100
     rrf_k: int = 60
     default_top_k: int = 5
+    entity_similarity_threshold: float = 0.82
 
 
 settings = Settings()

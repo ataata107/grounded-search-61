@@ -53,7 +53,7 @@ without touching business logic.
 - [x] Document ingestion and configurable overlapping-window chunking
 - [x] In-memory repositories for documents and chunks
 - [x] Hybrid (sparse + dense) retrieval and ranking fusion
-- [ ] Cross-document entity resolution
+- [x] Cross-document entity resolution
 - [ ] Citation-grounded answer generation
 - [ ] FastAPI service layer
 
@@ -73,6 +73,25 @@ interface and are combined by `HybridRetrievalService`:
   Fusion (RRF), which combines lists by rank position rather than raw score,
   so it stays meaningful even when the two strategies' scores live on
   unrelated scales.
+
+### Entity resolution
+
+The same organization or product is often mentioned differently across
+documents — full legal name, abbreviation, acronym, casing. Retrieval alone
+treats these as unrelated strings; `GraphEntityResolutionService` clusters
+them into canonical entities:
+
+- **`EntityExtractionService`** — finds candidate mentions (multi-word
+  proper-noun phrases and standalone acronyms) in chunk text, without a
+  hosted NER model dependency.
+- **`GraphEntityResolutionService`** — builds a graph with one node per
+  mention and links mentions whose surface forms likely name the same
+  entity: exact match after normalization (case/punctuation/corporate
+  suffix), fuzzy string similarity above a threshold, or an acronym-to-
+  initials match (e.g. "IBM" <-> "International Business Machines
+  Corporation"). Connected components of the graph become the resolved
+  entities, using `networkx` the same way a production entity graph would
+  before promoting the components to persistent nodes/edges.
 
 ## Running
 
